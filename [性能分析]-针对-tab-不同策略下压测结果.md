@@ -4,7 +4,8 @@
 
 #### 策略1: 回收过程中, 不关闭 tab, 一直复用 tab
 
-命令: `ab -c1 -n20 http://localhost:9999/render?url=http://test.com/mobile/index.html`
+命令: `ab -c1 -n20 http://localhost:9999/render?url=http://test.com/mobile/index.html` <br />
+策略目的: 不关闭 tab, 那么无需预热且理应能够复用 tab 自身内部初始化好的对象, 缓存等.
 
 ```bash
 Percentage of the requests served within a certain time (ms)
@@ -32,9 +33,10 @@ Percentage of the requests served within a certain time (ms)
 ```
 
 #### 策略2: 先销毁/关闭 tab, 重新打开 tab, 然后再进行对象池回收
+命令: `ab -c1 -n20 http://localhost:9999/render?url=http://test.com/mobile/index.html` <br />
+策略目的: 清理缓存, 开一个新的 tab 理应能够一定程度上避免潜在 chromium 在 tab 中出现的内存泄漏等问题.
 
-命令: `ab -c1 -n20 http://localhost:9999/render?url=http://test.com/mobile/index.html`
-
+```bash
 Percentage of the requests served within a certain time (ms)
   50%    526
   66%    567
@@ -56,4 +58,41 @@ Percentage of the requests served within a certain time (ms)
   98%    561
   99%    561
  100%    561 (longest request)
+```
 
+#### 策略3A: 首次打开的 tab 进行压测
+命令: `ab -c1 -n20 http://localhost:9999/render?url=http://test.com/mobile/index.html` <br />
+条件: 首次打开的 tabs, 这些 tabs 没有进行任何预热 <br />
+结论: 没有预热的 tabs 加载页面时间更长 <br />
+测试方式: 重启 ssr 服务, 首次测试 <br />
+```bash
+
+```
+
+#### 策略3: 先销毁/关闭 tab, 打开一个空页面, 重新打开 tab, 然后再进行对象池回收
+命令: `ab -c1 -n20 http://localhost:9999/render?url=http://test.com/mobile/index.html` <br />
+策略目的: 与策略2类似, 多了 "打开一个空页面", 这一步期望浏览器可以提前预热 tab 内部变量, 期望能够达到策略1的请求时间
+
+```bash
+Percentage of the requests served within a certain time (ms)
+  50%    550
+  66%    554
+  75%    559
+  80%    560
+  90%    560
+  95%    581
+  98%    581
+  99%    581
+ 100%    581 (longest request)
+
+Percentage of the requests served within a certain time (ms)
+  50%    554
+  66%    569
+  75%    575
+  80%    585
+  90%    635
+  95%    647
+  98%    647
+  99%    647
+ 100%    647 (longest request)
+```
