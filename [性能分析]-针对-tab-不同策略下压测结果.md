@@ -6,6 +6,7 @@
 
 命令: `ab -c1 -n20 http://localhost:9999/render?url=http://test.com/mobile/index.html` <br />
 策略目的: 不关闭 tab, 那么无需预热且理应能够复用 tab 自身内部初始化好的对象, 缓存等.
+潜在风险: 如果 tab 存在内存泄漏, gg. 目前 tab 历史栈不清理, 会爆栈. 
 
 ```bash
 Percentage of the requests served within a certain time (ms)
@@ -18,7 +19,6 @@ Percentage of the requests served within a certain time (ms)
   98%    402
   99%    402
  100%    402 (longest request)
-
 
 Percentage of the requests served within a certain time (ms)
   50%    313
@@ -89,7 +89,7 @@ Percentage of the requests served within a certain time (ms)
  100%    603 (longest request)
 ```
 
-#### 策略3: 先销毁/关闭 tab, 打开一个空页面, 重新打开 tab, 然后再进行对象池回收
+#### 策略3: 先销毁/关闭 tab, 重新打开 tab, 打开一个空页面, 然后再进行对象池回收
 命令: `ab -c1 -n20 http://localhost:9999/render?url=http://test.com/mobile/index.html` <br />
 策略目的: 与策略2类似, 多了 "打开一个空页面", 这一步期望浏览器可以提前预热 tab 内部变量, 期望能够达到策略1的请求时间
 
@@ -115,4 +115,31 @@ Percentage of the requests served within a certain time (ms)
   98%    647
   99%    647
  100%    647 (longest request)
+```
+
+#### 策略4: 先销毁/关闭 tab, 重新打开 tab, 打开一个其他内容丰富的页面 (http://test.com/), 然后再进行对象池回收
+命令: `ab -c1 -n20 http://localhost:9999/render?url=http://test.com/mobile/index.html` <br />
+策略目的: 与策略2类似, 多了 "打开一个 http://test.com/", 这一步期望浏览器可以提前预热 tab 内部变量, 期望能够达到策略1的请求时间
+```bash
+Percentage of the requests served within a certain time (ms)
+  50%    543
+  66%    548
+  75%    550
+  80%    552
+  90%    554
+  95%    590
+  98%    590
+  99%    590
+ 100%    590 (longest request)
+
+Percentage of the requests served within a certain time (ms)
+  50%    556
+  66%    563
+  75%    570
+  80%    572
+  90%    590
+  95%   1039
+  98%   1039
+  99%   1039
+ 100%   1039 (longest request)
 ```
