@@ -63,10 +63,30 @@ Percentage of the requests served within a certain time (ms)
 #### 策略3A: 首次打开的 tab 进行压测
 命令: `ab -c1 -n20 http://localhost:9999/render?url=http://test.com/mobile/index.html` <br />
 条件: 首次打开的 tabs, 这些 tabs 没有进行任何预热 <br />
-结论: 没有预热的 tabs 加载页面时间更长 <br />
+结论: 没有预热的 tabs 加载页面时间有时长有时短 <br />
 测试方式: 重启 ssr 服务, 首次测试 <br />
 ```bash
+Percentage of the requests served within a certain time (ms)
+  50%    553
+  66%    561
+  75%    563
+  80%    567
+  90%    617
+  95%   1091
+  98%   1091
+  99%   1091
+ 100%   1091 (longest request)
 
+Percentage of the requests served within a certain time (ms)
+  50%    477
+  66%    478
+  75%    482
+  80%    482
+  90%    493
+  95%    603
+  98%    603
+  99%    603
+ 100%    603 (longest request)
 ```
 
 #### 策略3: 先销毁/关闭 tab, 打开一个空页面, 重新打开 tab, 然后再进行对象池回收
