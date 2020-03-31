@@ -2,10 +2,8 @@
 
 **测试脚本:**
 ```javascript
-<script>
     const search = window.location.search.slice(1);
     window.location.search = '?' + (search + search);
-</script>
 ```
 
 **解决:** 在超时时, 目前将通过 `page['_client'].send('Page.stopLoading')` 将页面停止 loading 以终止无限跳转循环
